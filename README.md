@@ -3,7 +3,7 @@
 한국 공공데이터를 Claude·ChatGPT·Cursor 같은 AI에서 바로 쓰게 해 주는 **MCP(Model Context Protocol) 서버**입니다.
 **API 키가 필요 없습니다.** 설치하고 설정 파일에 한 줄 넣으면 끝납니다.
 
-## 되는 것 (6개 도구)
+## 되는 것 (8개 도구)
 
 | 도구 | 하는 일 | 데이터 출처 |
 |---|---|---|
@@ -13,6 +13,8 @@
 | `korea_exchange_rate` | 원/달러·원/엔·원/유로·원/위안 매매기준율 시계열 | 한국은행 ECOS |
 | `korea_base_rate` | 한국은행 기준금리 시계열 | 한국은행 ECOS |
 | `korea_stat_search` | ECOS 통계를 이름 또는 통계코드로 조회 (소비자물가·국고채 등) | 한국은행 ECOS |
+| `korea_key_indicators` | **한국은행 주요지표 100선** 스냅샷. 환율·금리·물가·고용·성장률 최신값을 한 번에 | 한국은행 ECOS |
+| `korea_stat_catalog` | ECOS 통계표·항목코드 찾기. 코드를 모를 때 여기서 먼저 검색 | 한국은행 ECOS |
 
 ## 왜 이 조합인가
 
@@ -97,9 +99,6 @@ claude mcp add korea-public-data -- /절대경로/.venv/bin/python /절대경로
 - 법제처 국가법령 API는 **서버 IP 등록**이 필요해서 넣지 않았습니다.
 - 공휴일은 라이브러리 데이터라 임시공휴일·선거일 지정이 늦게 반영될 수 있습니다.
 
-## 라이선스
-
-MIT © 2026 함종식
 
 ## CLI 로 바로 쓰기 (MCP 클라이언트 없이)
 
@@ -111,4 +110,10 @@ MIT © 2026 함종식
 .venv/bin/python kp.py fx USD --limit 7
 .venv/bin/python kp.py rate --limit 5
 .venv/bin/python kp.py stat 소비자물가지수 --limit 6
+.venv/bin/python kp.py key --limit 20          # 주요지표 100선
+.venv/bin/python kp.py catalog --stat-code 731Y001   # 통계 항목코드 찾기
 ```
+
+## 라이선스
+
+MIT © 2026 함종식
