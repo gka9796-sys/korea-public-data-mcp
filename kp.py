@@ -12,6 +12,8 @@ MCP 클라이언트 없이도 셸에서 바로 쓴다. 키링이 아침 브리�
   kp fx USD --limit 7
   kp rate --limit 5
   kp stat 소비자물가지수 --limit 6
+  kp key --limit 20
+  kp catalog --stat-code 731Y001
 """
 from __future__ import annotations
 
@@ -63,6 +65,13 @@ def main() -> None:
     r.add_argument("--end")
     r.add_argument("--limit", type=int, default=7)
 
+    k = sub.add_parser("key", help="한국은행 주요지표 100선")
+    k.add_argument("--limit", type=int, default=20)
+
+    c = sub.add_parser("catalog", help="ECOS 통계표·항목 찾기")
+    c.add_argument("--stat-code", help="통계코드. 넣으면 그 통계표의 항목 목록")
+    c.add_argument("--limit", type=int, default=20)
+
     s = sub.add_parser("stat", help="ECOS 통계 (preset 또는 코드)")
     s.add_argument("preset", nargs="?")
     s.add_argument("--stat-code")
@@ -85,6 +94,10 @@ def main() -> None:
             currency=args.currency, start=args.start, end=args.end, limit=args.limit))
     elif args.cmd == "rate":
         _out(server.korea_base_rate(start=args.start, end=args.end, limit=args.limit))
+    elif args.cmd == "key":
+        _out(server.korea_key_indicators(limit=args.limit))
+    elif args.cmd == "catalog":
+        _out(server.korea_stat_catalog(stat_code=args.stat_code, limit=args.limit))
     elif args.cmd == "stat":
         _out(server.korea_stat_search(
             preset=args.preset, stat_code=args.stat_code, cycle=args.cycle,
