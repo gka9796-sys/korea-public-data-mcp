@@ -22,7 +22,7 @@
 ## 설치
 
 ```bash
-git clone <이 저장소>
+git clone https://github.com/gka9796-sys/korea-public-data-mcp.git
 cd korea-public-data-mcp
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
@@ -99,7 +99,7 @@ claude mcp add korea-public-data -- /절대경로/.venv/bin/python /절대경로
 
 ## 라이선스
 
-MIT
+MIT © 2026 함종식
 
 ## CLI 로 바로 쓰기 (MCP 클라이언트 없이)
 
