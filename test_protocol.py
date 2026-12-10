@@ -34,6 +34,8 @@ async def main() -> None:
                 ("korea_exchange_rate", {"currency": "USD", "limit": 3}),
                 ("korea_base_rate", {"limit": 3}),
                 ("korea_stat_search", {"preset": "소비자물가지수", "limit": 3}),
+                ("korea_key_indicators", {"limit": 3}),
+                ("korea_stat_catalog", {"stat_code": "731Y001", "limit": 2}),
             ]:
                 res = await session.call_tool(name, args)
                 txt = res.content[0].text if res.content else "(empty)"
