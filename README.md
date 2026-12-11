@@ -3,7 +3,7 @@
 한국 공공데이터를 Claude·ChatGPT·Cursor 같은 AI에서 바로 쓰게 해 주는 **MCP(Model Context Protocol) 서버**입니다.
 **API 키가 필요 없습니다.** 설치하고 설정 파일에 한 줄 넣으면 끝납니다.
 
-기존 한국 공공데이터 MCP는 대부분 `data.go.kr` 인증키를 요구하거나 원격 서버에 붙어야 합니다. 이 서버는 **키 없이 로컬 stdio로 바로 돌고**, 특히 **한국은행 ECOS 통계(주요지표 100선·통계표/항목 검색)** 를 AI가 직접 조회할 수 있게 해 줍니다.
+이 서버는 날씨·대기질·공휴일과 한국은행 ECOS 통계(주요지표 100선·통계표/항목 검색)를 **로컬 stdio**로 조회하는 작고 구체적인 도구 묶음입니다. 공개 API와 ECOS 샘플키를 사용해 별도 API 키 없이 시작할 수 있습니다. 범용 공공데이터 포털이나 법령·기업공시 서버를 대체하려는 프로젝트는 아닙니다.
 
 <!-- mcp-name: io.github.gka9796-sys/korea-public-data-mcp -->
 
@@ -11,9 +11,9 @@
 
 ## English
 
-A Model Context Protocol server for **Korean public data**, with **no API key**.
+A Model Context Protocol server for **Korean public data**, with **no API key**. Requires **Python 3.11+**.
 
-Most Korean public-data MCP servers need a `data.go.kr` service key, or only exist as a hosted remote endpoint. This one runs locally over stdio out of the box, and exposes the **Bank of Korea ECOS statistics** (100 key indicators, statistical table and item-code lookup) that AI clients otherwise cannot reach.
+This is a focused local-stdio toolkit for Korean weather, air quality, public holidays, and Bank of Korea ECOS data (including the 100 key indicators and statistics-table/item lookup). It starts without a separately issued API key by using public endpoints and the ECOS sample key. It is not intended to replace broad public-data portals or law-and-disclosure servers.
 
 | Tool | What it does | Source |
 |---|---|---|
@@ -26,11 +26,7 @@ Most Korean public-data MCP servers need a `data.go.kr` service key, or only exi
 | `korea_key_indicators` | Snapshot of the BOK 100 key indicators | BOK ECOS |
 | `korea_stat_catalog` | Find ECOS statistical tables and item codes | BOK ECOS |
 
-```bash
-pip install korea-public-data-mcp
-# or, with uv
-uvx --from korea-public-data-mcp korea-public-data-mcp
-```
+The PyPI release is not published yet. Until it is, install from the public GitHub source as shown below. After publication, the shorter `pip install korea-public-data-mcp` / `uvx --from korea-public-data-mcp korea-public-data-mcp` commands will be available.
 
 Claude Desktop / Cursor config:
 
@@ -66,7 +62,11 @@ Known limits: ECOS calls use the public `sample` key, which returns at most **10
 
 ## 설치
 
-### pip / uvx (가장 빠른 길)
+**요구 사항: Python 3.11 이상** (의존하는 `holidays` 가 3.11+ 를 요구합니다).
+
+### pip / uvx (PyPI 공개 후 사용 가능)
+
+PyPI 배포는 아직 공개되지 않았습니다. 공개 전에는 아래 소스 설치 방법을 사용하세요. 게시가 완료되면 이 명령을 사용할 수 있습니다.
 
 ```bash
 pip install korea-public-data-mcp
