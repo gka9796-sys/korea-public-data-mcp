@@ -7,13 +7,15 @@ name = "korea-public-data-mcp"
 version = "0.1.0"
 description = "Korean public data MCP server — weather, air quality, holidays, BOK rates and ECOS statistics with no API key."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "함종식", email = "gka9796@gmail.com" }]
 keywords = ["mcp", "model-context-protocol", "korea", "public-data", "ecos", "weather"]
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
     "Operating System :: OS Independent",
 ]
 dependencies = [
