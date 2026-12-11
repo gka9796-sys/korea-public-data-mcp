@@ -86,7 +86,10 @@ ECOS_PRESETS: dict[str, tuple[str, str, str]] = {
     "소비자물가지수": ("901Y009", "M", "0"),
 }
 
-ECOS_SAMPLE_KEY = "sample"
+# ECOS 인증키. 비워 두면 공개 테스트키(sample)를 쓰고, 한 번에 10건까지만 받는다.
+# ECOS Open API(https://ecos.bok.or.kr/api/)에서 무료 키를 받아 환경변수로 넣으면
+# 긴 시계열을 그대로 받을 수 있다.
+ECOS_SAMPLE_KEY = os.environ.get("ECOS_API_KEY", "").strip() or "sample"
 
 mcp = MCPServer(
     name="korea-public-data",
@@ -237,6 +240,18 @@ def korea_holidays(year: int | None = None, date: str | None = None) -> str:
                    "출처": "python-holidays"})
 
 
+# ECOS 공개 테스트키(sample)는 한 번에 10건까지만 돌려준다. 11건 이상을 요청하면
+# ERROR-301 이 오고 데이터가 통째로 비어 버린다. 그래서 sample 키를 쓰는 동안은
+# limit 을 10으로 잘라 요청하고, 잘랐다는 사실을 응답에 남긴다.
+ECOS_SAMPLE_MAX_ROWS = 10
+
+
+def _clamp_limit(limit: int) -> tuple[int, bool]:
+    if ECOS_SAMPLE_KEY == "sample" and limit > ECOS_SAMPLE_MAX_ROWS:
+        return ECOS_SAMPLE_MAX_ROWS, True
+    return limit, False
+
+
 async def _ecos(stat: str, cycle: str, item: str, start: str, end: str, limit: int) -> str:
     # ECOS는 주기마다 날짜 형식이 다르다: D=YYYYMMDD, M=YYYYMM, Q=YYYYQn, A=YYYY
     def fmt(v: str, cyc: str) -> str:
@@ -249,12 +264,36 @@ async def _ecos(stat: str, cycle: str, item: str, start: str, end: str, limit: i
             return f"{v[:4]}Q{(int(v[4:6]) - 1) // 3 + 1}" if len(v) >= 6 else v
         return v[:8]
 
-    start, end = fmt(start, cycle), fmt(end, cycle)
-    url = (
-        f"https://ecos.bok.or.kr/api/StatisticSearch/{ECOS_SAMPLE_KEY}/json/kr/"
-        f"1/{limit}/{stat}/{cycle}/{start}/{end}/{item}"
-    )
-    data = await _get_json(url)
+    requested_start, end = fmt(start, cycle), fmt(end, cycle)
+    limit, clamped = _clamp_limit(limit)
+
+    async def fetch(idx_from: int, idx_to: int) -> tuple[dict, list, int | None]:
+        url = (
+            f"https://ecos.bok.or.kr/api/StatisticSearch/{ECOS_SAMPLE_KEY}/json/kr/"
+            f"{idx_from}/{idx_to}/{stat}/{cycle}/{requested_start}/{end}/{item}"
+        )
+        data = await _get_json(url)
+        body = data.get("StatisticSearch") or {}
+        rows = body.get("row", []) or []
+        total = body.get("list_total_count")
+        try:
+            total = int(total) if total is not None else None
+        except (TypeError, ValueError):
+            total = None
+        return data, rows, total
+
+    # ECOS는 구간의 '앞쪽(오래된 쪽)'부터 돌려주지만, URL의 앞 두 숫자가
+    # '시작/끝 순번'이라 최신 구간으로 바로 건너뛸 수 있다. 먼저 전체 건수를
+    # 확인하고, 마지막 limit 건만 요청한다.
+    data, rows, total = await fetch(1, 1)
+    if total and total > 1:
+        idx_to = total
+        idx_from = max(1, total - limit + 1)
+        if (idx_from, idx_to) != (1, 1):
+            data2, rows2, total2 = await fetch(idx_from, idx_to)
+            if rows2:
+                data, rows, total = data2, rows2, total2 or total
+
     body = data.get("StatisticSearch")
     if not body:
         return _dumps({
@@ -262,17 +301,26 @@ async def _ecos(stat: str, cycle: str, item: str, start: str, end: str, limit: i
             "ecos_result": data.get("RESULT"),
             "raw": str(data)[:300],
         })
-    rows = body.get("row", [])
-    return _dumps({
+    if len(rows) > limit:
+        rows = rows[-limit:]
+    out = {
         "통계": rows[0].get("STAT_NAME") if rows else None,
         "항목": rows[0].get("ITEM_NAME1") if rows else None,
         "단위": rows[0].get("UNIT_NAME") if rows else None,
         "주기": cycle,
-        "기간": f"{start} ~ {end}",
+        "기간": f"{rows[0].get('TIME') if rows else requested_start} ~ {rows[-1].get('TIME') if rows else end}",
+        "요청기간": f"{requested_start} ~ {end}",
         "건수": len(rows),
+        "전체관측수": total,
         "데이터": [{"시각": r.get("TIME"), "값": r.get("DATA_VALUE")} for r in rows],
         "출처": "한국은행 ECOS",
-    })
+    }
+    if clamped:
+        out["안내"] = (
+            f"sample 키는 한 번에 {ECOS_SAMPLE_MAX_ROWS}건까지만 준다. "
+            "더 긴 시계열이 필요하면 ECOS 인증키를 발급받아 환경변수 ECOS_API_KEY 에 넣으세요."
+        )
+    return _dumps(out)
 
 
 @mcp.tool(
@@ -337,13 +385,14 @@ async def korea_stat_search(
     description="한국은행 ECOS 주요지표 100선 스냅샷. 환율·금리·물가·고용·성장률 등 최신 값을 한 번에 본다. API 키 불필요."
 )
 async def korea_key_indicators(limit: int = 20) -> str:
+    limit, clamped = _clamp_limit(limit)
     url = f"https://ecos.bok.or.kr/api/KeyStatisticList/{ECOS_SAMPLE_KEY}/json/kr/1/{limit}/"
     data = await _get_json(url)
     body = data.get("KeyStatisticList")
     if not body:
         return _dumps({"error": "ECOS 응답에 데이터가 없습니다", "raw": str(data)[:300]})
     rows = body.get("row", [])
-    return _dumps({
+    out = {
         "전체지표수": body.get("list_total_count"),
         "반환": len(rows),
         "지표": [
@@ -357,7 +406,13 @@ async def korea_key_indicators(limit: int = 20) -> str:
             for r in rows
         ],
         "출처": "한국은행 ECOS 주요지표",
-    })
+    }
+    if clamped:
+        out["안내"] = (
+            f"sample 키는 한 번에 {ECOS_SAMPLE_MAX_ROWS}건까지만 준다. "
+            "더 많이 보려면 ECOS 인증키를 발급받아 ECOS_SAMPLE_KEY 를 바꾸세요."
+        )
+    return _dumps(out)
 
 
 @mcp.tool(
@@ -365,6 +420,7 @@ async def korea_key_indicators(limit: int = 20) -> str:
 )
 async def korea_stat_catalog(stat_code: str | None = None, limit: int = 20) -> str:
     """stat_code 를 주면 그 통계표의 항목(ITEM_CODE) 목록을, 없으면 통계표 목록을 돌려준다."""
+    limit, clamped = _clamp_limit(limit)
     if stat_code:
         url = (
             f"https://ecos.bok.or.kr/api/StatisticItemList/{ECOS_SAMPLE_KEY}/json/kr/"
@@ -375,7 +431,7 @@ async def korea_stat_catalog(stat_code: str | None = None, limit: int = 20) -> s
         if not body:
             return _dumps({"error": "항목을 찾지 못했습니다", "ecos_result": data.get("RESULT")})
         rows = body.get("row", [])
-        return _dumps({
+        out = {
             "통계코드": stat_code,
             "통계명": rows[0].get("STAT_NAME") if rows else None,
             "전체항목수": body.get("list_total_count"),
@@ -392,7 +448,13 @@ async def korea_stat_catalog(stat_code: str | None = None, limit: int = 20) -> s
                 for r in rows
             ],
             "출처": "한국은행 ECOS",
-        })
+        }
+        if clamped:
+            out["안내"] = (
+                f"sample 키는 한 번에 {ECOS_SAMPLE_MAX_ROWS}건까지만 준다. "
+                "더 많이 보려면 ECOS 인증키를 발급받아 ECOS_SAMPLE_KEY 를 바꾸세요."
+            )
+        return _dumps(out)
 
     url = f"https://ecos.bok.or.kr/api/StatisticTableList/{ECOS_SAMPLE_KEY}/json/kr/1/{limit}/"
     data = await _get_json(url)
@@ -400,7 +462,7 @@ async def korea_stat_catalog(stat_code: str | None = None, limit: int = 20) -> s
     if not body:
         return _dumps({"error": "통계표를 찾지 못했습니다", "raw": str(data)[:300]})
     rows = body.get("row", [])
-    return _dumps({
+    out = {
         "전체통계표수": body.get("list_total_count"),
         "반환": len(rows),
         "통계표": [
@@ -415,8 +477,18 @@ async def korea_stat_catalog(stat_code: str | None = None, limit: int = 20) -> s
         ],
         "안내": "stat_code 를 넣으면 그 통계표의 항목코드 목록을 볼 수 있다.",
         "출처": "한국은행 ECOS",
-    })
+    }
+    if clamped:
+        out["안내"] += (
+            f" sample 키는 한 번에 {ECOS_SAMPLE_MAX_ROWS}건까지만 준다."
+        )
+    return _dumps(out)
+
+
+def main() -> None:
+    """stdio 전송으로 서버를 띄운다. `korea-public-data-mcp` 콘솔 스크립트 진입점."""
+    mcp.run(transport="stdio")
 
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    main()
