@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.gka9796-sys/korea-public-data-mcp",
   "title": "Korea Public Data",
-  "description": "Korean weather, air quality, holidays, BOK rates and ECOS statistics. No API key.",
+  "description": "Small local-stdio MCP server for Korean public data — weather, air quality, holidays, BOK policy rate and ECOS statistics. Works with no API key; set ECOS_API_KEY for longer series. Requires Python 3.11+.",
   "repository": {
     "url": "https://github.com/gka9796-sys/korea-public-data-mcp",
     "source": "github"
