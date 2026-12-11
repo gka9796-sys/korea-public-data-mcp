@@ -3,6 +3,49 @@
 한국 공공데이터를 Claude·ChatGPT·Cursor 같은 AI에서 바로 쓰게 해 주는 **MCP(Model Context Protocol) 서버**입니다.
 **API 키가 필요 없습니다.** 설치하고 설정 파일에 한 줄 넣으면 끝납니다.
 
+기존 한국 공공데이터 MCP는 대부분 `data.go.kr` 인증키를 요구하거나 원격 서버에 붙어야 합니다. 이 서버는 **키 없이 로컬 stdio로 바로 돌고**, 특히 **한국은행 ECOS 통계(주요지표 100선·통계표/항목 검색)** 를 AI가 직접 조회할 수 있게 해 줍니다.
+
+<!-- mcp-name: io.github.gka9796-sys/korea-public-data-mcp -->
+
+[![gka9796-sys/korea-public-data-mcp MCP server](https://glama.ai/mcp/servers/gka9796-sys/korea-public-data-mcp/badges/score.svg)](https://glama.ai/mcp/servers/gka9796-sys/korea-public-data-mcp)
+
+## English
+
+A Model Context Protocol server for **Korean public data**, with **no API key**.
+
+Most Korean public-data MCP servers need a `data.go.kr` service key, or only exist as a hosted remote endpoint. This one runs locally over stdio out of the box, and exposes the **Bank of Korea ECOS statistics** (100 key indicators, statistical table and item-code lookup) that AI clients otherwise cannot reach.
+
+| Tool | What it does | Source |
+|---|---|---|
+| `korea_weather` | Current conditions + 2-day forecast (temp, feels-like, humidity, precipitation chance, wind, sunrise/sunset) | Open-Meteo |
+| `korea_air_quality` | PM10 / PM2.5 concentration and grade | Open-Meteo CAMS |
+| `korea_holidays` | Korean public holidays, including lunar dates and substitute holidays | python-holidays |
+| `korea_exchange_rate` | KRW/USD, KRW/JPY, KRW/EUR, KRW/CNY base rate time series | BOK ECOS |
+| `korea_base_rate` | Bank of Korea policy rate time series | BOK ECOS |
+| `korea_stat_search` | ECOS statistics by name or stat code | BOK ECOS |
+| `korea_key_indicators` | Snapshot of the BOK 100 key indicators | BOK ECOS |
+| `korea_stat_catalog` | Find ECOS statistical tables and item codes | BOK ECOS |
+
+```bash
+pip install korea-public-data-mcp
+# or, with uv
+uvx --from korea-public-data-mcp korea-public-data-mcp
+```
+
+Claude Desktop / Cursor config:
+
+```json
+{
+  "mcpServers": {
+    "korea-public-data": {
+      "command": "korea-public-data-mcp"
+    }
+  }
+}
+```
+
+Known limits: ECOS calls use the public `sample` key, which returns at most **10 rows per request** — the tools clamp to 10 and say so in the response, so set the `ECOS_API_KEY` environment variable to your own free ECOS key for longer series. The weather tool uses the Open-Meteo grid forecast rather than the KMA neighbourhood forecast, which needs a data.go.kr key.
+
 ## 되는 것 (8개 도구)
 
 | 도구 | 하는 일 | 데이터 출처 |
@@ -22,6 +65,21 @@
 그래서 **키 없이 실제로 호출되는 것만** 골랐습니다. 전부 직접 호출해 응답을 확인했습니다.
 
 ## 설치
+
+### pip / uvx (가장 빠른 길)
+
+```bash
+pip install korea-public-data-mcp
+korea-public-data-mcp          # stdio 서버로 실행
+```
+
+`uv` 를 쓴다면 설치 없이 바로:
+
+```bash
+uvx --from korea-public-data-mcp korea-public-data-mcp
+```
+
+### 소스에서
 
 ```bash
 git clone https://github.com/gka9796-sys/korea-public-data-mcp.git
@@ -94,7 +152,7 @@ claude mcp add korea-public-data -- /절대경로/.venv/bin/python /절대경로
 
 ## 알려진 제약
 
-- **ECOS 는 샘플키(`sample`)를 씁니다.** 한국은행이 공개 테스트용으로 여는 키라 호출량 제한이 있을 수 있습니다. 실사용량이 많아지면 [ECOS 인증키](https://ecos.bok.or.kr/)를 발급받아 `server.py` 의 `ECOS_SAMPLE_KEY` 를 바꾸세요.
+- **ECOS 는 샘플키(`sample`)를 씁니다.** 한국은행이 공개 테스트용으로 여는 키라 **한 번에 10건까지만** 돌려줍니다. 도구들은 요청을 10건으로 잘라 응답에 `안내`를 남기고, 그 구간의 최신 값부터 줍니다. 긴 시계열이 필요하면 [ECOS 인증키](https://ecos.bok.or.kr/)를 발급받아 환경변수 `ECOS_API_KEY` 에 넣으세요.
 - 기상청 단기예보(동네 단위 정밀 예보)는 공공데이터포털 키가 필요해 넣지 않았습니다. 지금은 Open-Meteo 격자 예보입니다.
 - 법제처 국가법령 API는 **서버 IP 등록**이 필요해서 넣지 않았습니다.
 - 공휴일은 라이브러리 데이터라 임시공휴일·선거일 지정이 늦게 반영될 수 있습니다.
@@ -113,6 +171,10 @@ claude mcp add korea-public-data -- /절대경로/.venv/bin/python /절대경로
 .venv/bin/python kp.py key --limit 20          # 주요지표 100선
 .venv/bin/python kp.py catalog --stat-code 731Y001   # 통계 항목코드 찾기
 ```
+
+## Glama 디렉터리
+
+[Glama MCP 디렉터리 목록](https://glama.ai/mcp/servers/gka9796-sys/korea-public-data-mcp)에서 도구 목록과 품질 점수를 미리 볼 수 있고, MCP Inspector로 설치 전에 온라인 테스트도 됩니다.
 
 ## 라이선스
 
