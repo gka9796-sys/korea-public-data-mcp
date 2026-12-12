@@ -31,8 +31,9 @@ Homepage = "https://github.com/gka9796-sys/korea-public-data-mcp"
 Repository = "https://github.com/gka9796-sys/korea-public-data-mcp"
 
 [project.scripts]
-korea-public-data-mcp = "server:main"
-kp = "kp:main"
+korea-public-data-mcp = "korea_public_data_mcp.server:main"
+kp = "korea_public_data_mcp.cli:main"
+kpmcp = "korea_public_data_mcp.cli:main"
 
-[tool.setuptools]
-py-modules = ["server", "kp"]
+[tool.setuptools.packages.find]
+include = ["korea_public_data_mcp*"]
