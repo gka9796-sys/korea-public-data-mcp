@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 """MCP 서버 도구를 직접 호출해 검증한다 (서버 띄우지 않음)."""
 import asyncio
-import sys
 
-sys.path.insert(0, ".")
-
-import server  # noqa: E402
+from korea_public_data_mcp import server
 
 
 async def run(label: str, fn, **kw) -> None:
