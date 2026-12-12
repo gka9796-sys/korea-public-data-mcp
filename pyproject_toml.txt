@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "korea-public-data-mcp"
+version = "0.1.0"
+description = "Korean public data MCP server — weather, air quality, holidays, BOK rates and ECOS statistics with no API key."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "함종식", email = "gka9796@gmail.com" }]
+keywords = ["mcp", "model-context-protocol", "korea", "public-data", "ecos", "weather"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "anyio>=4.16.0",
+    "holidays>=0.110",
+    "httpx>=0.29.0",
+    "mcp>=2.3.0",
+    "pydantic>=2.14.4",
+]
+
+[project.urls]
+Homepage = "https://github.com/gka9796-sys/korea-public-data-mcp"
+Repository = "https://github.com/gka9796-sys/korea-public-data-mcp"
+
+[project.scripts]
+korea-public-data-mcp = "korea_public_data_mcp.server:main"
+kp = "korea_public_data_mcp.cli:main"
+kpmcp = "korea_public_data_mcp.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["korea_public_data_mcp*"]
