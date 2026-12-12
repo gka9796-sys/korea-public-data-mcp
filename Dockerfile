@@ -7,10 +7,9 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-COPY requirements.txt README.md LICENSE ./
+COPY requirements.txt README.md LICENSE pyproject.toml ./
+COPY korea_public_data_mcp ./korea_public_data_mcp
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY server.py kp.py ./
-
 # Glama·MCP 클라이언트가 컨테이너를 직접 구동하므로 stdio 로 실행한다.
-CMD ["python", "server.py"]
+CMD ["python", "-m", "korea_public_data_mcp.server"]
