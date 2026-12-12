@@ -85,7 +85,7 @@ uvx --from korea-public-data-mcp korea-public-data-mcp
 git clone https://github.com/gka9796-sys/korea-public-data-mcp.git
 cd korea-public-data-mcp
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install .
 ```
 
 ## AI에 연결하기
@@ -99,7 +99,8 @@ python3 -m venv .venv
   "mcpServers": {
     "korea-public-data": {
       "command": "/절대경로/korea-public-data-mcp/.venv/bin/python",
-      "args": ["/절대경로/korea-public-data-mcp/server.py"]
+      "args": ["-m", "korea_public_data_mcp.server"],
+      "cwd": "/절대경로/korea-public-data-mcp"
     }
   }
 }
@@ -107,7 +108,7 @@ python3 -m venv .venv
 
 ### Claude Code
 ```bash
-claude mcp add korea-public-data -- /절대경로/.venv/bin/python /절대경로/server.py
+claude mcp add korea-public-data -- /절대경로/.venv/bin/python -m korea_public_data_mcp.server
 ```
 
 ### Cursor
@@ -161,15 +162,15 @@ claude mcp add korea-public-data -- /절대경로/.venv/bin/python /절대경로
 ## CLI 로 바로 쓰기 (MCP 클라이언트 없이)
 
 ```bash
-.venv/bin/python kp.py weather 군포
-.venv/bin/python kp.py air 군포
-.venv/bin/python kp.py holiday 2026-12-25
-.venv/bin/python kp.py holiday --year 2027
-.venv/bin/python kp.py fx USD --limit 7
-.venv/bin/python kp.py rate --limit 5
-.venv/bin/python kp.py stat 소비자물가지수 --limit 6
-.venv/bin/python kp.py key --limit 20          # 주요지표 100선
-.venv/bin/python kp.py catalog --stat-code 731Y001   # 통계 항목코드 찾기
+.venv/bin/python -m korea_public_data_mcp.cli weather 군포
+.venv/bin/python -m korea_public_data_mcp.cli air 군포
+.venv/bin/python -m korea_public_data_mcp.cli holiday 2026-12-25
+.venv/bin/python -m korea_public_data_mcp.cli holiday --year 2027
+.venv/bin/python -m korea_public_data_mcp.cli fx USD --limit 7
+.venv/bin/python -m korea_public_data_mcp.cli rate --limit 5
+.venv/bin/python -m korea_public_data_mcp.cli stat 소비자물가지수 --limit 6
+.venv/bin/python -m korea_public_data_mcp.cli key --limit 20          # 주요지표 100선
+.venv/bin/python -m korea_public_data_mcp.cli catalog --stat-code 731Y001   # 통계 항목코드 찾기
 ```
 
 ## Glama 디렉터리
